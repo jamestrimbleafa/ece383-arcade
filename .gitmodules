@@ -1,0 +1,3 @@
+[submodule "upstream/snestang"]
+	path = upstream/snestang
+	url = https://github.com/nand2mario/snestang.git

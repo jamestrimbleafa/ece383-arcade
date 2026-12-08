@@ -1,0 +1,9 @@
+build/
+.Xil/
+*.jou
+*.log
+firmware/*.o
+firmware/fatfs/*.o
+firmware/firmware.bin
+firmware/firmware.elf
+firmware/diagnostic.sfc
