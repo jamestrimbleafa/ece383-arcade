@@ -1,0 +1,11 @@
+/build/
+.Xil/
+*.jou
+*.log
+*.o
+/firmware/firmware.bin
+/firmware/firmware.elf
+/firmware/firmware.map
+/firmware/firmware.lst
+/rtl/firmware.hex
+/node_modules/
