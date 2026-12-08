@@ -56,9 +56,10 @@ DDR mailbox holds payloads stable through synchronized request/acknowledgement.
 The bitstream was loaded into Nexys Video SRAM with OpenFPGALoader, and a fresh
 HDMI capture verified a clear 720p diagnostic executing on the NES core.
 The USB capture stream needed reopening after programming to clear a duplicated
-image. Physical SD/game, onboard control and audio checks are pending; no NES
-controller is connected. Extended gameplay and broad mapper compatibility are
-not yet verified.
+image. The user subsequently loaded Super Mario Bros. 3, and a fresh HDMI
+capture verified its clear title screen; that capture is the arcade menu cover.
+Onboard input and audio checks remain pending; no NES controller is connected.
+Extended gameplay and broad mapper compatibility are not yet verified.
 
 ## Rebuild
 
