@@ -1,3 +1,10 @@
+set_property -dict { PACKAGE_PIN G21  IOSTANDARD LVCMOS12 } [get_ports { sw[2] }]; #IO_L24P_T3_16 Sch=sw[2]
+set_property -dict { PACKAGE_PIN T5    IOSTANDARD LVCMOS33 } [get_ports { ac_bclk }]; #IO_L14P_T2_SRCC_34 Sch=ac_bclk
+set_property -dict { PACKAGE_PIN W6    IOSTANDARD LVCMOS33 } [get_ports { ac_dac_sdata }]; #IO_L15P_T2_DQS_34 Sch=ac_dac_sdata
+set_property -dict { PACKAGE_PIN U5    IOSTANDARD LVCMOS33 } [get_ports { ac_lrclk }]; #IO_L14N_T2_SRCC_34 Sch=ac_lrclk
+set_property -dict { PACKAGE_PIN U6    IOSTANDARD LVCMOS33 } [get_ports { ac_mclk }]; #IO_L16P_T2_34 Sch=ac_mclk
+set_property -dict { PACKAGE_PIN W5    IOSTANDARD LVCMOS33 } [get_ports { scl }]; #IO_L15N_T2_DQS_34 Sch=scl
+set_property -dict { PACKAGE_PIN V5    IOSTANDARD LVCMOS33 } [get_ports { sda }]; #IO_L16N_T2_34 Sch=sda
 # Nexys Video Rev A, xc7a200tsbg484-1; arcade JA canonical map.
 set_property -dict { PACKAGE_PIN R4    IOSTANDARD LVCMOS33 } [get_ports { clk }]; #IO_L13P_T2_MRCC_34 Sch=sysclk
 set_property -dict { PACKAGE_PIN T14   IOSTANDARD LVCMOS25 } [get_ports { led[0] }]; #IO_L15P_T2_DQS_13 Sch=led[0]
@@ -50,7 +57,6 @@ set_false_path -from [get_ports {nes1_data nes2_data btnu btnd btnl btnr btnc sw
 set_input_delay -clock [get_clocks -of_objects [get_pins clocks/mbuf/O]] -max 20 [get_ports sd_dat0]
 set_input_delay -clock [get_clocks -of_objects [get_pins clocks/mbuf/O]] -min 0 [get_ports sd_dat0]
 # HDMI/framebuffer and synchronized audio sampling use independent clocks.
-set_clock_groups -asynchronous -group [get_clocks -of_objects [get_pins clocks/mbuf/O]] -group [get_clocks -of_objects [get_pins {clocks/hbuf/O clocks/h5buf/O}]]
 # Mailbox control uses two-stage synchronizers; payload held through ack.
 set_false_path -to [get_cells -hier -filter {NAME =~ *req_sync_reg[0] || NAME =~ *ack_sync_reg[0] || NAME =~ *calib_sync_reg[0]}]
 set_max_delay -datapath_only 20 -from [get_cells -hier -regexp {.*memory/req_(addr|data|write)_reg.*}] -to [get_cells -hier -regexp {.*bridge/(awaddr|wdata|araddr)_reg.*}]

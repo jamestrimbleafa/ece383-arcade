@@ -2,7 +2,7 @@ from pathlib import Path
 r=Path(__file__).resolve().parents[1]
 s=(r/'reference/snes_board_template.sv').read_text()
 prefix=s[:s.index('wire snes_joy_strb')].replace('snes_arcade_top','nes_arcade_top').replace('SNESTang','NEStang')
-tail=s[s.index('wire ui_clk,ui_rst,axi_error;'):].replace('assign led={axi_error,rom_stall,loaded,loading,overlay,!inputs_sync[7],calibrated,locked};','assign led={axi_error|loader_fail,rom_stall,loaded,loading,overlay,!inputs_sync[7],calibrated,locked};')
+tail=s[s.index('wire ui_clk,ui_rst,axi_error;'):].replace('assign led={axi_error,rom_stall,loaded,loading,overlay,!inputs_sync[8],calibrated,locked};','assign led={axi_error|loader_fail,rom_stall,loaded,loading,overlay,!inputs_sync[8],calibrated,locked};')
 body='''
 wire overlay,loading,loader_do_valid,rom_busy;
 wire [7:0] loader_do;
@@ -11,7 +11,7 @@ wire rv_valid,rv_ready;wire [22:0] rv_addr;wire [31:0] rv_wdata,rv_rdata;wire [3
 wire calibrated;(* ASYNC_REG="TRUE" *) reg [1:0] calib_sync=0;
 always @(posedge mclk)calib_sync<={calib_sync[0],calibrated};
 arcade_iosys #(.CORE_ID(1),.FREQ(21428571),.COLOR_LOGO(15'b01100_00000_01000)) iosys(
- .clk(mclk),.hclk(hclk),.resetn(resetn),.rom_busy(rom_busy || !calib_sync[1]),.sd_present(!inputs_sync[7]),
+ .clk(mclk),.hclk(hclk),.resetn(resetn),.rom_busy(rom_busy || !calib_sync[1]),.sd_present(!inputs_sync[8]),
  .overlay(overlay),.overlay_x(overlay_x),.overlay_y(overlay_y),.overlay_color(overlay_color),
  .joy1(joy1),.joy2(joy2),.rom_loading(loading),.rom_do(loader_do),.rom_do_valid(loader_do_valid),
  .rv_valid(rv_valid),.rv_ready(rv_ready),.rv_addr(rv_addr),.rv_wdata(rv_wdata),.rv_wstrb(rv_wstrb),.rv_rdata(rv_rdata),
@@ -65,7 +65,15 @@ NES nes(.clk(core_clk),.reset_nes(!resetn || !loaded),.cold_reset(1'b0),.sys_typ
  .bram_addr(),.bram_din(8'b0),.bram_dout(),.bram_write(),.bram_override(),
  .cycle(cycle),.scanline(scanline),.int_audio(1'b1),.ext_audio(mapper_flags[7:0]==19 || mapper_flags[7:0]==24 || mapper_flags[7:0]==26),
  .apu_ce(),.gg(1'b0),.gg_code(129'b0),.gg_avail(),.gg_reset(1'b0),.emphasis(),.save_written());
-nes2hdmi video(.clk(mclk),.resetn(resetn),.color(color),.cycle(cycle),.scanline(scanline),.sample(sample>>1),.aspect_8x7(1'b1),
+wire [15:0] pcm_l,pcm_r;
+wire codec_ready,codec_fault;
+(* ASYNC_REG="TRUE" *) reg [2:0] audio_reset_pipe=0;
+always @(posedge sys100 or negedge locked)
+ if(!locked)audio_reset_pipe<=0;else audio_reset_pipe<={audio_reset_pipe[1:0],1'b1};
+arcade_audio #(.RATE_32K(0)) audio_out(.clk(sys100),.pcm_clk(hclk),.resetn(audio_reset_pipe[2]),
+ .hdmi_select(sw[0]),.pcm_l(pcm_l),.pcm_r(pcm_r),.ac_bclk(ac_bclk),.ac_lrclk(ac_lrclk),
+ .ac_dac_sdata(ac_dac_sdata),.scl(scl),.sda(sda),.ready(codec_ready),.fault(codec_fault));
+nes2hdmi video(.hdmi_select(sw[0]),.pcm_l(pcm_l),.pcm_r(pcm_r),.clk(mclk),.resetn(resetn),.color(color),.cycle(cycle),.scanline(scanline),.sample(sample>>1),.aspect_8x7(1'b1),
  .overlay(overlay),.overlay_x(overlay_x),.overlay_y(overlay_y),.overlay_color(overlay_color),
  .clk_pixel(hclk),.clk_5x_pixel(hclk5),.tmds_clk_p(tmds_clk_p),.tmds_clk_n(tmds_clk_n),.tmds_d_p(tmds_d_p),.tmds_d_n(tmds_d_n));
 '''

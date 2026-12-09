@@ -23,10 +23,34 @@ and A or B to confirm. The adjacent SNES directory is harmless.
 Player 1 NES latch/clock/data use JA1/JA2/JA3 (AB22/AB21/AB20); player 2 uses
 JA7/JA8/JA9 (Y21/AA21/AA20). Signals are LVCMOS33 with input pull-ups. NES A, B,
 Select, Start and D-pad retain their functions. The onboard directional buttons
-also supply player 1 D-pad. Center supplies A/B/Start/Select with SW1:SW0 set to
+also supply player 1 D-pad. Center supplies A/B/Start/Select with SW2:SW1 set to
 00/01/10/11. With switches at 10, briefly press Center+Up to toggle the menu.
 Optional USB UART at 115200 baud supports menu keys m, w/s, a/d, e; no extra
 USB connection is required for normal use.
+
+## Audio output selection
+
+**SW0 off (0): analog stereo line-out (green jack). SW0 on (1): HDMI audio.**
+The unselected output receives silence. Switching works during gameplay without
+resetting the console. SW2:SW1 selects Center = A/B/Start/Select (00/01/10/11);
+SW0 no longer participates in the Center-button selector.
+
+The ADAU1761 receives a 12 MHz MCLK and is initialized over I2C at address 0x3B.
+Its PLL is programmed for 49.152 MHz and polled for lock before enabling the
+core. It generates 64-bit stereo I2S frames at 48 kHz. The FPGA supplies signed
+16-bit samples padded to 32-bit slots; both channels are latched together, and
+output selection takes effect on a stereo-frame boundary for analog playback.
+The line outputs run at 0 dB with pop suppression enabled; headphones are unused.
+NACKs/timeouts retry initialization while audio stays muted. HDMI operation and
+game execution do not depend on codec initialization succeeding.
+
+The new audio path passes simulation for codec initialization and PLL polling,
+I2C retry/timeout, stereo I2S ordering, switching and reset mute, coherent sample
+transfer, and both actual HDMI video modules. The user tested the rebuilt consoles through the local arcade server and
+reported that they look good. Detailed listening/fidelity measurements have
+not been recorded. The
+codec and HDMI sample clocks differ slightly; the latest-sample transfer may
+occasionally repeat or skip a sample. Audio fidelity has not been characterized.
 
 ## Architecture and scope
 
@@ -49,17 +73,23 @@ Development validation so far: actual diagnostic CPU/PPU execution through
 variable DDR response delays; A/B color transitions; compiled PicoRV32 firmware
 boot and all 24,592 diagnostic bytes with loader backpressure. Super Mario Bros. 3 also ran for 120 simulated frames and rendered its opening
 curtain with intact sprites through the MMC3 mapper and variable DDR delays.
-The routed build meets setup/hold timing: WNS 0.913 ns, WHS 0.026 ns,
+The previous HDMI-only routed build meets setup/hold timing: WNS 0.913 ns, WHS 0.026 ns,
 zero failing endpoints, zero unconstrained internal endpoints, and zero DRC
 errors. DRC reset/control warnings and structural CDC findings remain; the
 DDR mailbox holds payloads stable through synchronized request/acknowledgement.
-The bitstream was loaded into Nexys Video SRAM with OpenFPGALoader, and a fresh
+The previous HDMI-only bitstream was loaded into Nexys Video SRAM with OpenFPGALoader, and a fresh
 HDMI capture verified a clear 720p diagnostic executing on the NES core.
 The USB capture stream needed reopening after programming to clear a duplicated
 image. The user subsequently loaded Super Mario Bros. 3, and a fresh HDMI
 capture verified its clear title screen; that capture is the arcade menu cover.
 Onboard input and audio checks remain pending; no NES controller is connected.
 Extended gameplay and broad mapper compatibility are not yet verified.
+
+The SW0 audio-selection build meets setup/hold timing: WNS 0.869 ns and
+WHS 0.012 ns, zero failing endpoints, zero unconstrained internal endpoints,
+and zero DRC errors. The codec MCLK is 12 MHz; the audio sample buses meet
+their 10 ns delay/skew limits, and the audio output takes 7.127 ns against 20 ns.
+Warnings and structural CDC findings remain in the reports.
 
 ## Rebuild
 

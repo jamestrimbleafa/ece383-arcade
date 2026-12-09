@@ -6,6 +6,7 @@
 module nes2hdmi (
 	input clk,      // nes clock
 	input resetn,
+    input hdmi_select,output [15:0] pcm_l,pcm_r,
 
     // nes video signals
     input [5:0] color,
@@ -177,26 +178,38 @@ end
 //    localparam AUDIO_RATE=96000;
 localparam AUDIO_RATE=48000;
 localparam AUDIO_CLK_DELAY = CLKFRQ * 1000 / AUDIO_RATE / 2;
-logic [$clog2(AUDIO_CLK_DELAY)-1:0] audio_divider = 0;
-logic clk_audio = 0;
-
-always_ff@(posedge clk_pixel) 
-begin
-    if (audio_divider != AUDIO_CLK_DELAY - 1) 
-        audio_divider++;
-    else begin 
-        clk_audio <= ~clk_audio; 
-        audio_divider <= 0; 
-    end
+logic [$clog2(AUDIO_CLK_DELAY)-1:0] audio_divider=0;
+logic clk_audio=0;
+(* ASYNC_REG="TRUE" *) reg [1:0] hdmi_sync=0;
+reg hdmi_enabled=0;
+reg [15:0] audio_sample_word [1:0];
+wire [31:0] coherent_sample;
+pcm_cdc nes_samples(.src_clk(clk),.dst_clk(clk_pixel),.resetn(resetn),
+ .sample_in({sample,sample}),.sample_out(coherent_sample));
+// Latch a complete sample and routing mode on the falling audio edge, giving
+// the HDMI packetizer a half-period of setup before the next rising edge.
+always @(posedge clk_pixel)begin
+ if(!resetn)begin
+  audio_divider<=0;clk_audio<=0;hdmi_enabled<=0;
+  audio_sample_word[0]<=0;audio_sample_word[1]<=0;
+ end else if(audio_divider!=AUDIO_CLK_DELAY-1)audio_divider<=audio_divider+1;
+ else begin
+  audio_divider<=0;clk_audio<=!clk_audio;
+  if(clk_audio)begin
+   audio_sample_word[0]<=coherent_sample[31:16];
+   audio_sample_word[1]<=coherent_sample[15:0];
+   hdmi_enabled<=hdmi_sync[1];
+  end
+ end
 end
 
-reg [15:0] audio_sample_word [1:0], audio_sample_word0 [1:0];
-always @(posedge clk_pixel) begin       // crossing clock domain
-    audio_sample_word0[0] <= sample;
-    audio_sample_word[0] <= audio_sample_word0[0];
-    audio_sample_word0[1] <= sample;
-    audio_sample_word[1] <= audio_sample_word0[1];
-end
+// SW0 affects only the HDMI packet samples, not the console/audio pacing.
+always @(posedge clk_pixel) if(!resetn)hdmi_sync<=0;else hdmi_sync<={hdmi_sync[0],hdmi_select};
+wire [15:0] hdmi_sample_word [1:0];
+assign hdmi_sample_word[0]=hdmi_enabled?audio_sample_word[0]:16'b0;
+assign hdmi_sample_word[1]=hdmi_enabled?audio_sample_word[1]:16'b0;
+assign pcm_l=audio_sample_word[0];
+assign pcm_r=audio_sample_word[1];
 
 //
 // Video
@@ -309,7 +322,7 @@ hdmi( .clk_pixel_x5(clk_5x_pixel),
         .clk_audio(clk_audio),
         .rgb(rgb), 
         .reset( ~resetn ),
-        .audio_sample_word(audio_sample_word),
+        .audio_sample_word(hdmi_sample_word),
         .tmds(tmds), 
         .tmds_clock(tmdsClk), 
         .cx(cx), 

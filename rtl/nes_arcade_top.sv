@@ -2,10 +2,11 @@
 module nes_arcade_top(
  input clk,cpu_resetn, input nes1_data,nes2_data,
  output nes1_latch,nes1_pulse,nes2_latch,nes2_pulse,
- input btnu,btnd,btnl,btnr,btnc,input [1:0] sw,
+ input btnu,btnd,btnl,btnr,btnc,input [2:0] sw,
  input sd_cd,sd_dat0,output sd_clk,sd_cmd,sd_dat1,sd_dat2,sd_dat3,sd_reset,
  input uart_rx,output uart_tx, output [7:0] led,
  output tmds_clk_p,tmds_clk_n,output [2:0] tmds_d_p,tmds_d_n,
+ input ac_bclk,ac_lrclk,output ac_mclk,ac_dac_sdata,inout scl,sda,
  output [14:0] ddr3_addr,output [2:0] ddr3_ba,
  output ddr3_cas_n,ddr3_ck_n,ddr3_ck_p,ddr3_cke,ddr3_ras_n,ddr3_reset_n,ddr3_we_n,
  inout [15:0] ddr3_dq,inout [1:0] ddr3_dqs_n,ddr3_dqs_p,
@@ -17,14 +18,14 @@ always @(posedge mclk or negedge locked)
  if(!locked)rst_pipe<=0;else rst_pipe<={rst_pipe[1:0],1'b1};
 wire resetn=rst_pipe[2];
 assign sd_reset=0;
-(* ASYNC_REG="TRUE" *) reg [7:0] inputs_meta=0,inputs_sync=0;
+(* ASYNC_REG="TRUE" *) reg [8:0] inputs_meta=0,inputs_sync=0;
 always @(posedge mclk)begin inputs_meta<={sd_cd,sw,btnc,btnr,btnl,btnd,btnu};inputs_sync<=inputs_meta;end
 wire [11:0] joy1_raw,joy2;
 nes_input nes1(.clk(mclk),.resetn(resetn),.data(nes1_data),.latch(nes1_latch),.pulse(nes1_pulse),.buttons(joy1_raw));
 nes_input nes2(.clk(mclk),.resetn(resetn),.data(nes2_data),.latch(nes2_latch),.pulse(nes2_pulse),.buttons(joy2));
-wire [11:0] board_buttons={3'b0,(inputs_sync[4] && inputs_sync[6:5]==0),inputs_sync[3:0],
- (inputs_sync[4] && inputs_sync[6:5]==2), (inputs_sync[4] && inputs_sync[6:5]==3),1'b0,
- (inputs_sync[4] && inputs_sync[6:5]==1)};
+wire [11:0] board_buttons={3'b0,(inputs_sync[4] && inputs_sync[7:6]==0),inputs_sync[3:0],
+ (inputs_sync[4] && inputs_sync[7:6]==2), (inputs_sync[4] && inputs_sync[7:6]==3),1'b0,
+ (inputs_sync[4] && inputs_sync[7:6]==1)};
 wire [11:0] joy1=joy1_raw|board_buttons;
 
 wire overlay,loading,loader_do_valid,rom_busy;
@@ -34,7 +35,7 @@ wire rv_valid,rv_ready;wire [22:0] rv_addr;wire [31:0] rv_wdata,rv_rdata;wire [3
 wire calibrated;(* ASYNC_REG="TRUE" *) reg [1:0] calib_sync=0;
 always @(posedge mclk)calib_sync<={calib_sync[0],calibrated};
 arcade_iosys #(.CORE_ID(1),.FREQ(21428571),.COLOR_LOGO(15'b01100_00000_01000)) iosys(
- .clk(mclk),.hclk(hclk),.resetn(resetn),.rom_busy(rom_busy || !calib_sync[1]),.sd_present(!inputs_sync[7]),
+ .clk(mclk),.hclk(hclk),.resetn(resetn),.rom_busy(rom_busy || !calib_sync[1]),.sd_present(!inputs_sync[8]),
  .overlay(overlay),.overlay_x(overlay_x),.overlay_y(overlay_y),.overlay_color(overlay_color),
  .joy1(joy1),.joy2(joy2),.rom_loading(loading),.rom_do(loader_do),.rom_do_valid(loader_do_valid),
  .rv_valid(rv_valid),.rv_ready(rv_ready),.rv_addr(rv_addr),.rv_wdata(rv_wdata),.rv_wstrb(rv_wstrb),.rv_rdata(rv_rdata),
@@ -88,7 +89,15 @@ NES nes(.clk(core_clk),.reset_nes(!resetn || !loaded),.cold_reset(1'b0),.sys_typ
  .bram_addr(),.bram_din(8'b0),.bram_dout(),.bram_write(),.bram_override(),
  .cycle(cycle),.scanline(scanline),.int_audio(1'b1),.ext_audio(mapper_flags[7:0]==19 || mapper_flags[7:0]==24 || mapper_flags[7:0]==26),
  .apu_ce(),.gg(1'b0),.gg_code(129'b0),.gg_avail(),.gg_reset(1'b0),.emphasis(),.save_written());
-nes2hdmi video(.clk(mclk),.resetn(resetn),.color(color),.cycle(cycle),.scanline(scanline),.sample(sample>>1),.aspect_8x7(1'b1),
+wire [15:0] pcm_l,pcm_r;
+wire codec_ready,codec_fault;
+(* ASYNC_REG="TRUE" *) reg [2:0] audio_reset_pipe=0;
+always @(posedge sys100 or negedge locked)
+ if(!locked)audio_reset_pipe<=0;else audio_reset_pipe<={audio_reset_pipe[1:0],1'b1};
+arcade_audio #(.RATE_32K(0)) audio_out(.clk(sys100),.pcm_clk(hclk),.resetn(audio_reset_pipe[2]),
+ .hdmi_select(sw[0]),.pcm_l(pcm_l),.pcm_r(pcm_r),.ac_bclk(ac_bclk),.ac_lrclk(ac_lrclk),
+ .ac_dac_sdata(ac_dac_sdata),.scl(scl),.sda(sda),.ready(codec_ready),.fault(codec_fault));
+nes2hdmi video(.hdmi_select(sw[0]),.pcm_l(pcm_l),.pcm_r(pcm_r),.clk(mclk),.resetn(resetn),.color(color),.cycle(cycle),.scanline(scanline),.sample(sample>>1),.aspect_8x7(1'b1),
  .overlay(overlay),.overlay_x(overlay_x),.overlay_y(overlay_y),.overlay_color(overlay_color),
  .clk_pixel(hclk),.clk_5x_pixel(hclk5),.tmds_clk_p(tmds_clk_p),.tmds_clk_n(tmds_clk_n),.tmds_d_p(tmds_d_p),.tmds_d_n(tmds_d_n));
 wire ui_clk,ui_rst,axi_error;
@@ -100,7 +109,7 @@ cart_axi bridge(.clk(ui_clk),.resetn(!ui_rst),.calibrated(calibrated),
  .awaddr(awaddr),.awvalid(awvalid),.awready(awready),.wdata(wdata),.wvalid(wvalid),.wready(wready),
  .bvalid(bvalid),.bready(bready),.bresp(bresp),.araddr(araddr),.arvalid(arvalid),.arready(arready),
  .rdata(rdata),.rvalid(rvalid),.rready(rready),.rresp(rresp),.rlast(rlast));
-assign led={axi_error|loader_fail,rom_stall,loaded,loading,overlay,!inputs_sync[7],calibrated,locked};
+assign led={axi_error|loader_fail,rom_stall,loaded,loading,overlay,!inputs_sync[8],calibrated,locked};
   arcade_ddr3 u_arcade_ddr3 (
 
     // Memory interface ports
