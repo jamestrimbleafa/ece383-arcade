@@ -10,7 +10,7 @@ set_property file_type SystemVerilog [get_files $rtl_files]
 set_property include_dirs [list $root/upstream/snestang/src $root/upstream/snestang/src/65C816 $root/upstream/snestang/src/spc700] [get_filesets sources_1]
 add_files -norecurse [list $root/rtl/menu.hex $root/rtl/firmware.hex]
 set_property file_type {Memory Initialization Files} [get_files *.hex]
-add_files -fileset constrs_1 $root/rtl/nexys_video.xdc
+add_files -fileset constrs_1 [list $root/rtl/nexys_video.xdc $root/rtl/audio.xdc]
 set_property top snes_arcade_top [current_fileset]
 set_property verilog_define {SYNTHESIS} [current_fileset]
 update_compile_order -fileset sources_1

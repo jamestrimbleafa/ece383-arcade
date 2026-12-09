@@ -76,7 +76,8 @@ s=s.replace('    reg active;\n','') # duplicate upstream declaration
 s=s.replace('ELVDS_OBUF','OBUFDS').replace('.I({clk_pixel, tmds})','.I({tmdsClk, tmds})')
 s=s.replace('.wrst_n(1\'b1)', '.wrst_n(resetn)').replace('.rrst_n(1\'b1)', '.rrst_n(resetn)')
 s=s.replace('wire audio_full, audio_empty;', 'wire audio_full, audio_empty;\n    assign audio_en = !audio_full;')
-write('snes2hdmi.v',s)
+from audio_support import patch_hdmi
+write('snes2hdmi.v',patch_hdmi(s))
 
 # Convert Gowin INIT words (low byte at low address) into a portable BRAM image.
 s=(src/'iosys/gowin_dpb_menu.v').read_text()

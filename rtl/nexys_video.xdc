@@ -16,6 +16,7 @@ set_property -dict { PACKAGE_PIN F15 IOSTANDARD LVCMOS12 } [get_ports { btnu }];
 set_property -dict { PACKAGE_PIN G4  IOSTANDARD LVCMOS15 } [get_ports { cpu_resetn }]; #IO_L12N_T1_MRCC_35 Sch=cpu_resetn
 set_property -dict { PACKAGE_PIN E22  IOSTANDARD LVCMOS12 } [get_ports { sw[0] }]; #IO_L22P_T3_16 Sch=sw[0]
 set_property -dict { PACKAGE_PIN F21  IOSTANDARD LVCMOS12 } [get_ports { sw[1] }]; #IO_25_16 Sch=sw[1]
+set_property -dict { PACKAGE_PIN G21  IOSTANDARD LVCMOS12 } [get_ports { sw[2] }]; #IO_L24P_T3_16 Sch=sw[2]
 set_property -dict { PACKAGE_PIN U1    IOSTANDARD TMDS_33  } [get_ports { tmds_clk_n }]; #IO_L1N_T0_34 Sch=hdmi_tx_clk_n
 set_property -dict { PACKAGE_PIN T1    IOSTANDARD TMDS_33  } [get_ports { tmds_clk_p }]; #IO_L1P_T0_34 Sch=hdmi_tx_clk_p
 set_property -dict { PACKAGE_PIN Y1    IOSTANDARD TMDS_33  } [get_ports { tmds_d_n[0] }]; #IO_L5N_T0_34 Sch=hdmi_tx_n[0]
@@ -24,6 +25,10 @@ set_property -dict { PACKAGE_PIN AB1   IOSTANDARD TMDS_33  } [get_ports { tmds_d
 set_property -dict { PACKAGE_PIN AA1   IOSTANDARD TMDS_33  } [get_ports { tmds_d_p[1] }]; #IO_L7P_T1_34 Sch=hdmi_tx_p[1]
 set_property -dict { PACKAGE_PIN AB2   IOSTANDARD TMDS_33  } [get_ports { tmds_d_n[2] }]; #IO_L8N_T1_34 Sch=hdmi_tx_n[2]
 set_property -dict { PACKAGE_PIN AB3   IOSTANDARD TMDS_33  } [get_ports { tmds_d_p[2] }]; #IO_L8P_T1_34 Sch=hdmi_tx_p[2]
+set_property -dict { PACKAGE_PIN T5    IOSTANDARD LVCMOS33 } [get_ports { ac_bclk }]; #IO_L14P_T2_SRCC_34 Sch=ac_bclk
+set_property -dict { PACKAGE_PIN W6    IOSTANDARD LVCMOS33 } [get_ports { ac_dac_sdata }]; #IO_L15P_T2_DQS_34 Sch=ac_dac_sdata
+set_property -dict { PACKAGE_PIN U5    IOSTANDARD LVCMOS33 } [get_ports { ac_lrclk }]; #IO_L14N_T2_SRCC_34 Sch=ac_lrclk
+set_property -dict { PACKAGE_PIN U6    IOSTANDARD LVCMOS33 } [get_ports { ac_mclk }]; #IO_L16P_T2_34 Sch=ac_mclk
 set_property -dict { PACKAGE_PIN AA19  IOSTANDARD LVCMOS33 } [get_ports { uart_tx }]; #IO_L15P_T2_DQS_RDWR_B_14 Sch=uart_rx_out
 set_property -dict { PACKAGE_PIN V18   IOSTANDARD LVCMOS33 } [get_ports { uart_rx }]; #IO_L14P_T2_SRCC_14 Sch=uart_tx_in
 set_property -dict { PACKAGE_PIN W19   IOSTANDARD LVCMOS33 } [get_ports { sd_clk }]; #IO_L12P_T1_MRCC_14 Sch=sd_cclk
@@ -34,6 +39,8 @@ set_property -dict { PACKAGE_PIN T21   IOSTANDARD LVCMOS33 } [get_ports { sd_dat
 set_property -dict { PACKAGE_PIN T20   IOSTANDARD LVCMOS33 } [get_ports { sd_dat2 }]; #IO_L6N_T0_D08_VREF_14 Sch=sd_d[2]
 set_property -dict { PACKAGE_PIN U18   IOSTANDARD LVCMOS33 } [get_ports { sd_dat3 }]; #IO_L18N_T2_A11_D27_14 Sch=sd_d[3]
 set_property -dict { PACKAGE_PIN V20   IOSTANDARD LVCMOS33 } [get_ports { sd_reset }]; #IO_L11N_T1_SRCC_14 Sch=sd_reset
+set_property -dict { PACKAGE_PIN W5    IOSTANDARD LVCMOS33 } [get_ports { scl }]; #IO_L15N_T2_DQS_34 Sch=scl
+set_property -dict { PACKAGE_PIN V5    IOSTANDARD LVCMOS33 } [get_ports { sda }]; #IO_L16N_T2_34 Sch=sda
 set_property -dict {PACKAGE_PIN AB22 IOSTANDARD LVCMOS33} [get_ports nes1_latch]
 set_property -dict {PACKAGE_PIN AB21 IOSTANDARD LVCMOS33} [get_ports nes1_pulse]
 set_property -dict {PACKAGE_PIN AB20 IOSTANDARD LVCMOS33} [get_ports nes1_data]

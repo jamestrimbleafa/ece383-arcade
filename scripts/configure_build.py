@@ -9,8 +9,9 @@ mapping={'clk':'clk','cpu_resetn':'cpu_resetn','btnu':'btnu','btnd':'btnd','btnl
  'sd_cclk':'sd_clk','sd_cd':'sd_cd','sd_cmd':'sd_cmd','sd_d[0]':'sd_dat0','sd_d[1]':'sd_dat1','sd_d[2]':'sd_dat2','sd_d[3]':'sd_dat3','sd_reset':'sd_reset',
  'uart_rx_out':'uart_tx','uart_tx_in':'uart_rx','hdmi_tx_clk_p':'tmds_clk_p','hdmi_tx_clk_n':'tmds_clk_n'}
 mapping.update({f'hdmi_tx_{pol}[{i}]':f'tmds_d_{pol}[{i}]' for pol in ['p','n'] for i in range(3)})
+mapping.update({n:n for n in ['ac_bclk','ac_lrclk','ac_mclk','ac_dac_sdata','scl','sda']})
 mapping.update({f'led[{i}]':f'led[{i}]' for i in range(8)})
-mapping.update({f'sw[{i}]':f'sw[{i}]' for i in range(2)})
+mapping.update({f'sw[{i}]':f'sw[{i}]' for i in range(3)})
 xdc='# Nexys Video Rev A, xc7a200tsbg484-1; arcade JA canonical map.\n'
 found=set()
 for line in master.splitlines():

@@ -6,6 +6,7 @@
 module snes2hdmi (
 	input clk,      // snes clock
 	input resetn,
+    input hdmi_select,output [15:0] pcm_l,pcm_r,
 
     // snes video and audio signals
     input dotclk,
@@ -143,29 +144,43 @@ module snes2hdmi (
     localparam AUDIO_OUT_RATE = 32000;
     localparam AUDIO_DELAY = CLKFRQ * 1000 / AUDIO_OUT_RATE / 2;
     reg [15:0] audio_sample_word [1:0];
-    reg [$clog2(AUDIO_DELAY)-1:0] audio_divider;
-    reg clk_audio;
+    reg [$clog2(AUDIO_DELAY)-1:0] audio_divider=0;
+    reg clk_audio=0;
+    (* ASYNC_REG="TRUE" *) reg [1:0] hdmi_sync=0;
+    reg hdmi_enabled=0;
     reg audio_rinc;
     wire audio_full, audio_empty;
     assign audio_en = !audio_full;
     wire [31:0] audio_sample;
 
     always @(posedge clk_pixel) begin
-        if (resetn) begin
+        if (!resetn) begin
+            audio_divider<=0;clk_audio<=0;audio_rinc<=0;hdmi_enabled<=0;
+            audio_sample_word[0]<=0;audio_sample_word[1]<=0;
+        end else begin
             audio_rinc <= 0;
             if (audio_divider != AUDIO_DELAY - 1) 
                 audio_divider <= audio_divider + 1;
             else begin 
                 audio_divider <= 0;
-                clk_audio = ~clk_audio;     // generate audio clock @ 32Khz
-                // output audio sample on posedge clk_audio
-                if (!clk_audio && !audio_empty) begin
+                clk_audio <= ~clk_audio;     // generate audio clock @ 32Khz
+                // Update PCM on the falling edge, before HDMI samples the next rising edge.
+                if (clk_audio) hdmi_enabled<=hdmi_sync[1];
+                if (clk_audio && !audio_empty) begin
                     {audio_sample_word[0], audio_sample_word[1]} <= audio_sample;
                     audio_rinc <= 1'b1;                    
                 end
             end
         end
     end
+
+// SW0 affects only the HDMI packet samples, not the console/audio pacing.
+always @(posedge clk_pixel) if(!resetn)hdmi_sync<=0;else hdmi_sync<={hdmi_sync[0],hdmi_select};
+wire [15:0] hdmi_sample_word [1:0];
+assign hdmi_sample_word[0]=hdmi_enabled?audio_sample_word[0]:16'b0;
+assign hdmi_sample_word[1]=hdmi_enabled?audio_sample_word[1]:16'b0;
+assign pcm_l=audio_sample_word[0];
+assign pcm_r=audio_sample_word[1];
 
     // Audio sample FIFO for 16 samples
     dual_clk_fifo #(.DATESIZE(32), .ADDRSIZE(4)) audio_fifo (
@@ -267,7 +282,7 @@ module snes2hdmi (
           .clk_audio(clk_audio),
           .rgb(rgb), 
           .reset( ~resetn ),
-          .audio_sample_word(audio_sample_word),
+          .audio_sample_word(hdmi_sample_word),
           .tmds(tmds), 
           .tmds_clock(tmdsClk), 
           .cx(cx), 
