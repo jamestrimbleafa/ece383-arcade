@@ -1,0 +1,7 @@
+/build/
+firmware/*.o
+firmware/*.elf
+firmware/*.bin
+firmware/fatfs/*.o
+*.jou
+*.log
